@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load networth static %}
+
+{% block title %}Net worth · homeutils{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Net worth</h1>
+    <div class="head-actions">
+        <a class="btn" href="{% url 'networth:history' %}">History</a>
+        <a class="btn" href="{% url 'networth:accounts' %}">Accounts</a>
+        <a class="btn btn-primary" href="{% url 'networth:checkin' %}">+ Check in</a>
+    </div>
+</div>
+
+{% if days_since_checkin > 45 %}
+<a class="nudge" href="{% url 'networth:checkin' %}">
+    Your last check-in was {{ days_since_checkin }} days ago. Record today's balances →
+</a>
+{% endif %}
+
+<section class="nw-hero">
+    <div class="nw-hero-main">
+        <div class="eyebrow">As of {{ latest.date|date:"M j, Y" }}</div>
+        <div class="nw-big">{{ latest.net_worth|money:0 }}</div>
+        <div class="nw-changes">
+            {% if previous %}
+            <span class="nw-chip {{ since_previous|trend }}">
+                {{ since_previous|money_delta }} <small>since {{ previous.date|date:"M j" }}</small>
+            </span>
+            {% endif %}
+            {% if year_ago %}
+            <span class="nw-chip {{ since_year_ago|trend }}">
+                {{ since_year_ago|money_delta }}{% if since_year_ago_pct is not None %} ({{ since_year_ago_pct }}%){% endif %}
+                <small>past year</small>
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    <dl class="nw-sides">
+        <div><dt>Assets</dt><dd class="asset">{{ latest.assets|money:0 }}</dd></div>
+        <div><dt>Liabilities</dt><dd class="liability">{{ latest.liabilities|money:0 }}</dd></div>
+    </dl>
+</section>
+
+{% include "networth/partials/chart.html" %}
+
+<div class="nw-columns">
+    <section class="panel">
+        <h2 class="panel-title">Allocation</h2>
+        <ul class="alloc-list">
+            {% for share in breakdown %}
+            <li class="alloc-row">
+                <div class="alloc-label">
+                    <span><i class="swatch cat-{{ share.category }}"></i>{{ share.label }}</span>
+                    <span class="num">{{ share.total|money:0 }}</span>
+                </div>
+                <div class="alloc-bar"><span class="cat-{{ share.category }}" style="width: {{ share.percent }}%"></span></div>
+                <div class="alloc-pct">{{ share.percent }}% of {% if share.is_liability %}debt{% else %}assets{% endif %}</div>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="panel">
+        <h2 class="panel-title">Accounts <small>change since {% if previous %}{{ previous.date|date:"M j" }}{% else %}last check-in{% endif %}</small></h2>
+        <table class="nw-table">
+            <tbody>
+                {% for row in account_rows %}
+                <tr>
+                    <td>
+                        <a href="{% url 'networth:account_edit' row.account.pk %}" class="acct-name">{{ row.account.name }}</a>
+                        <div class="acct-cat"><i class="swatch cat-{{ row.account.category }}"></i>{{ row.account.get_category_display }}</div>
+                    </td>
+                    <td class="num {% if row.account.is_liability %}liability{% endif %}">
+                        {% if row.balance is None %}<span class="dim">not recorded</span>{% else %}{{ row.balance|money }}{% endif %}
+                    </td>
+                    <td class="num delta {{ row.effect|trend }}">{{ row.change|money_delta }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/networth.js' %}" defer></script>
+{% endblock %}

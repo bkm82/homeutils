@@ -1,0 +1,18 @@
+{% load networth %}
+{% if rows %}
+<ul class="account-list">
+    {% for row in rows %}
+    <li>
+        <a href="{% url 'networth:account_edit' row.account.pk %}">
+            <span>
+                <i class="swatch cat-{{ row.account.category }}"></i>{{ row.account.name }}
+                <small>{{ row.account.get_category_display }}{% if row.account.note %} · {{ row.account.note }}{% endif %}</small>
+            </span>
+            <span class="num">{% if row.balance is None %}<span class="dim">–</span>{% else %}{{ row.balance|money }}{% endif %}</span>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="dim">None yet.</p>
+{% endif %}

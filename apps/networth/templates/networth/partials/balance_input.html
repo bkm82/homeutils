@@ -1,0 +1,14 @@
+{% load networth %}
+<label class="balance-row{% if row.field.errors %} has-error{% endif %}">
+    <span class="balance-name">
+        <i class="swatch cat-{{ row.account.category }}"></i>{{ row.account.name }}
+        {% if row.last is not None %}<small>last {{ row.last|money }}</small>{% endif %}
+    </span>
+    <span class="money-input">
+        <span>$</span>
+        <input type="text" name="{{ row.field.html_name }}" id="{{ row.field.id_for_label }}"
+               value="{{ row.field.value|default_if_none:'' }}" inputmode="decimal" autocomplete="off"
+               placeholder="—">
+    </span>
+    {% if row.field.errors %}<span class="form-error">{{ row.field.errors|join:" " }}</span>{% endif %}
+</label>

@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.meds",
+    "apps.networth",
     "apps.notifications",
     "apps.adventures",
 ]

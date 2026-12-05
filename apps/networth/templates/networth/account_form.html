@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}{% if account %}Edit {{ account.name }}{% else %}Add account{% endif %} · homeutils{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1><a class="crumb" href="{% url 'networth:accounts' %}">Accounts</a> / {% if account %}{{ account.name }}{% else %}New{% endif %}</h1>
+</div>
+<form class="med-form" method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+    <label class="field-label" for="{{ form.name.id_for_label }}">Name</label>
+    {{ form.name }}
+    {% if form.name.errors %}<div class="form-error">{{ form.name.errors|join:" " }}</div>{% endif %}
+
+    <label class="field-label" for="{{ form.category.id_for_label }}">Category</label>
+    {{ form.category }}
+    <p class="hint">Liabilities (loans, cards) are subtracted from net worth - enter them as the positive amount owed.</p>
+
+    <label class="field-label" for="{{ form.note.id_for_label }}">Note</label>
+    {{ form.note }}
+
+    <div class="date-pair">
+        <label>
+            <span class="field-label">Opened</span>
+            {{ form.opened_on }}
+        </label>
+        <label>
+            <span class="field-label">Closed <small>(optional)</small></span>
+            {{ form.closed_on }}
+        </label>
+    </div>
+    {% if form.closed_on.errors %}<div class="form-error">{{ form.closed_on.errors|join:" " }}</div>{% endif %}
+    <p class="hint">Check-ins only ask for accounts that are open on their date.</p>
+
+    <button class="btn btn-primary" type="submit">Save</button>
+</form>
+
+{% if account %}
+<div class="danger-zone">
+    {% if has_history %}
+    <p class="hint">This account has recorded balances, so it can't be deleted without changing past net worth. Set a closed date instead.</p>
+    {% else %}
+    <form method="post" action="{% url 'networth:account_delete' account.pk %}"
+          onsubmit="return confirm('Delete {{ account.name|escapejs }}?');">
+        {% csrf_token %}
+        <button class="btn btn-danger" type="submit">Delete account</button>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

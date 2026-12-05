@@ -1,0 +1,12 @@
+{% load networth %}
+<div class="checkin-totals" id="checkin-totals">
+    <div><span class="eyebrow">Assets</span><span class="num asset">{{ preview.assets|money:0 }}</span></div>
+    <div><span class="eyebrow">Liabilities</span><span class="num liability">{{ preview.liabilities|money:0 }}</span></div>
+    <div class="total-nw">
+        <span class="eyebrow">Net worth</span>
+        <span class="num strong">{{ preview.net_worth|money:0 }}</span>
+        {% if preview.previous %}
+        <span class="delta {{ preview.change|trend }}">{{ preview.change|money_delta }} <small>vs {{ preview.previous.date|date:"M j, Y" }}</small></span>
+        {% endif %}
+    </div>
+</div>

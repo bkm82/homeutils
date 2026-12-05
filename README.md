@@ -75,6 +75,28 @@ Picks where the group climbs each weekend, balancing everyone's to-do lists acro
 - **Focus** (from the coach's input): *Volume* ranks by routes in attendees' onsight ranges
   (OpenBeta counts; use Zones → "Refresh route counts"). *Try hard* counts only projects.
 
+## Net worth
+
+`/networth/` tracks net worth as a series of **check-ins**: on a given date, record each
+account's balance (liabilities as the positive amount owed). Totals are always computed from
+those balances, never stored. New check-ins are prefilled with each account's last balance, so
+only what changed needs typing, and show a live running total. Accounts can be closed instead
+of deleted, which keeps history intact and drops them from later check-ins.
+
+### Importing from the old nw_tracker app
+
+`manage.py import_nwtracker` loads the old FastAPI app's `accounts` and `account_balances`
+tables, exported as JSON (format in the command's docstring). Pipe it in on stdin so the export
+never lands inside the container, and keep it out of this (public) repo:
+
+```sh
+docker exec -i homeutils python manage.py import_nwtracker - --user <username> --dry-run < export.json
+docker exec -i homeutils python manage.py import_nwtracker - --user <username> < export.json
+```
+
+It refuses to run twice for the same user unless `--replace` is passed. `--user` must already
+exist (sign in once through Authelia) unless `--create-user` is given.
+
 ## Adding a new utility app
 
 ```sh

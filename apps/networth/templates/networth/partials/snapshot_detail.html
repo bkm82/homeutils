@@ -1,0 +1,12 @@
+{% load networth %}
+<div class="detail-grid">
+    {% for balance in balances %}
+    <div class="detail-item">
+        <span><i class="swatch cat-{{ balance.account.category }}"></i>{{ balance.account.name }}</span>
+        <span class="num {% if balance.account.is_liability %}liability{% endif %}">{% if balance.account.is_liability %}−{% endif %}{{ balance.amount|money }}</span>
+    </div>
+    {% empty %}
+    <div class="dim">No balances recorded.</div>
+    {% endfor %}
+</div>
+{% if snapshot.note %}<p class="detail-note">{{ snapshot.note }}</p>{% endif %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Net worth · homeutils{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Net worth</h1>
+</div>
+<div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <polyline points="3 17 9 11 13 15 21 7" />
+        <polyline points="15 7 21 7 21 13" />
+    </svg>
+    {% if has_accounts %}
+    <p>Record your first check-in: one balance per account, as of today.</p>
+    <div><a class="btn btn-primary" href="{% url 'networth:checkin' %}">+ First check-in</a></div>
+    {% else %}
+    <p>Start by adding the accounts you want to track: retirement, savings, loans, cards…</p>
+    <div><a class="btn btn-primary" href="{% url 'networth:account_new' %}">+ Add an account</a></div>
+    {% endif %}
+</div>
+{% endblock %}

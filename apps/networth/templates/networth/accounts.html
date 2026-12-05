@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load networth %}
+
+{% block title %}Accounts · homeutils{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1><a class="crumb" href="{% url 'networth:dashboard' %}">Net worth</a> / Accounts</h1>
+    <a class="btn btn-primary" href="{% url 'networth:account_new' %}">+ Add account</a>
+</div>
+
+<div class="nw-columns">
+    <section class="panel">
+        <h2 class="panel-title">Assets</h2>
+        {% include "networth/partials/account_list.html" with rows=assets %}
+    </section>
+    <section class="panel">
+        <h2 class="panel-title">Liabilities</h2>
+        {% include "networth/partials/account_list.html" with rows=liabilities %}
+    </section>
+</div>
+
+{% if closed %}
+<section class="panel closed-panel">
+    <h2 class="panel-title">Closed</h2>
+    <ul class="account-list">
+        {% for account, last in closed %}
+        <li>
+            <a href="{% url 'networth:account_edit' account.pk %}">
+                <span><i class="swatch cat-{{ account.category }}"></i>{{ account.name }}
+                    <small>closed {{ account.closed_on|date:"M j, Y" }}</small></span>
+                <span class="num dim">{{ last|money }}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% endblock %}

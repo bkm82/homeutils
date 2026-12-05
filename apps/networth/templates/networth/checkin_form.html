@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load networth %}
+
+{% block title %}{% if snapshot %}Edit check-in{% else %}Check in{% endif %} · homeutils{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1><a class="crumb" href="{% url 'networth:dashboard' %}">Net worth</a> / {% if snapshot %}Edit {{ snapshot.date|date:"M j, Y" }}{% else %}Check in{% endif %}</h1>
+</div>
+
+<form class="checkin-form" method="post"
+      hx-post="{% url 'networth:checkin_preview' %}"
+      hx-trigger="input delay:250ms"
+      hx-target="#checkin-totals"
+      hx-swap="outerHTML">
+    {% csrf_token %}
+    {% if snapshot %}<input type="hidden" name="snapshot" value="{{ snapshot.pk }}">{% endif %}
+
+    {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+    <div class="checkin-meta">
+        <label>
+            <span class="field-label">Date</span>
+            {{ form.date }}
+        </label>
+        <label class="grow">
+            <span class="field-label">Note</span>
+            {{ form.note }}
+        </label>
+    </div>
+    {% if form.date.errors %}<div class="form-error">{{ form.date.errors|join:" " }}</div>{% endif %}
+
+    <p class="hint">
+        {% if snapshot %}Clear an amount to remove that account from this check-in.{% else %}Prefilled with each account's last balance - just update what changed. Leave blank to skip an account.{% endif %}
+    </p>
+
+    {% if asset_rows %}
+    <fieldset class="balance-group">
+        <legend>Assets</legend>
+        {% for row in asset_rows %}{% include "networth/partials/balance_input.html" %}{% endfor %}
+    </fieldset>
+    {% endif %}
+    {% if liability_rows %}
+    <fieldset class="balance-group">
+        <legend>Liabilities <small>amount owed</small></legend>
+        {% for row in liability_rows %}{% include "networth/partials/balance_input.html" %}{% endfor %}
+    </fieldset>
+    {% endif %}
+    {% if not asset_rows and not liability_rows %}
+    <p class="dim">No open accounts on this date. <a href="{% url 'networth:account_new' %}">Add an account</a> first.</p>
+    {% endif %}
+
+    <div class="checkin-footer">
+        {% include "networth/partials/checkin_totals.html" %}
+        <div class="checkin-actions">
+            <a class="btn" href="{% url 'networth:dashboard' %}">Cancel</a>
+            <button class="btn btn-primary" type="submit">Save check-in</button>
+        </div>
+    </div>
+</form>
+
+{% if snapshot %}
+<form method="post" action="{% url 'networth:checkin_delete' snapshot.pk %}" class="danger-zone"
+      onsubmit="return confirm('Delete this check-in?');">
+    {% csrf_token %}
+    <button class="btn btn-danger" type="submit">Delete this check-in</button>
+</form>
+{% endif %}
+{% endblock %}
