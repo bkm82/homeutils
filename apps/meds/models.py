@@ -37,3 +37,28 @@ class DoseLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.medication} - {self.date}"
+
+
+class DeviceReport(models.Model):
+    """One report from a device watching a medication's bottle: the cap
+    coming off (which also marks today's dose taken) or a daily check-in.
+    Keeps the device's battery voltage over time, and whether an opening was
+    a duplicate (today's dose was already marked taken when it arrived)."""
+
+    class Kind(models.TextChoices):
+        OPENED = "opened", "Cap opened"
+        CHECKIN = "checkin", "Check-in"
+
+    medication = models.ForeignKey(
+        Medication, on_delete=models.CASCADE, related_name="device_reports"
+    )
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    battery_v = models.FloatField(null=True, blank=True)
+    duplicate = models.BooleanField(default=False)
+    received_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-received_at"]
+
+    def __str__(self) -> str:
+        return f"{self.medication} {self.kind} at {self.received_at:%Y-%m-%d %H:%M}"
