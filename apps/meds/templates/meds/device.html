@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}{{ medication.name }} bottle · homeutils{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1><a class="crumb" href="{% url 'meds:dashboard' %}">Meds</a> / {{ medication.name }} bottle</h1>
+</div>
+
+<div class="device-page">
+{% if status %}
+<section class="panel device-summary">
+    <div class="device-stat">
+        <div class="device-big{% if status.low %} low{% endif %}">{% if status.battery_percent is not None %}{{ status.battery_percent }}%{% else %}–{% endif %}</div>
+        <div class="device-sub">{% if status.battery_v is not None %}{{ status.battery_v|floatformat:2 }} V{% if status.low %} · charge soon{% endif %}{% else %}no battery reading yet{% endif %}</div>
+    </div>
+    <div class="device-stat">
+        <div class="device-big{% if status.stale %} low{% endif %}">{{ status.last_seen|timesince }}</div>
+        <div class="device-sub">since it last reported{% if status.stale %} · check the battery and Wi-Fi{% endif %}</div>
+    </div>
+</section>
+
+{% if chart %}
+<section class="panel">
+    <h2 class="panel-title">Battery</h2>
+    <svg class="battery-chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Battery voltage over time">
+        {% for tick in chart.y_ticks %}
+        <line class="grid" x1="{{ chart.plot_left }}" x2="{{ chart.plot_right }}" y1="{{ tick.pos }}" y2="{{ tick.pos }}" />
+        <text class="axis-label" x="{{ chart.plot_left|add:'-8' }}" y="{{ tick.pos }}" text-anchor="end" dominant-baseline="middle">{{ tick.label }}</text>
+        {% endfor %}
+        <line class="low-line" x1="{{ chart.plot_left }}" x2="{{ chart.plot_right }}" y1="{{ chart.low_y }}" y2="{{ chart.low_y }}" />
+        {% for tick in chart.x_ticks %}
+        <text class="axis-label" x="{{ tick.pos }}" y="{{ chart.height|add:'-6' }}" text-anchor="{% if forloop.first %}start{% else %}end{% endif %}">{{ tick.label }}</text>
+        {% endfor %}
+        <path class="battery-line" d="{{ chart.path }}" />
+        {% for x, y in chart.points %}<circle class="battery-dot" cx="{{ x }}" cy="{{ y }}" r="3" />{% endfor %}
+    </svg>
+</section>
+{% endif %}
+
+<section class="panel">
+    <h2 class="panel-title">Reports</h2>
+    <table class="nw-table">
+        <thead>
+            <tr>
+                <th>When</th>
+                <th>What</th>
+                <th class="num">Battery</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for report in reports %}
+            <tr>
+                <td>{{ report.received_at|date:"M j, g:i A" }}</td>
+                <td>{{ report.get_kind_display }}{% if report.duplicate %} <span class="device-dup">already taken</span>{% endif %}</td>
+                <td class="num">{% if report.battery_v is not None %}{{ report.battery_v|floatformat:2 }} V{% else %}–{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% else %}
+<section class="panel">
+    <p>No device has reported for {{ medication.name }} yet.</p>
+</section>
+{% endif %}
+</div>
+{% endblock %}
