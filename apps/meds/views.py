@@ -1,9 +1,12 @@
+import hmac
 from datetime import datetime
 
-from django.contrib.auth.decorators import login_required
-from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
+from django.conf import settings
+from django.contrib.auth.decorators import login_not_required, login_required
+from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import selectors
@@ -91,3 +94,43 @@ def toggle_dose(request: HttpRequest, pk: int) -> HttpResponse:
     if request.htmx:
         return render(request, "meds/partials/medication_card.html", _card_context(medication))
     return redirect("meds:dashboard")
+
+
+def _device_token_ok(request: HttpRequest) -> bool:
+    expected = settings.MEDS_DEVICE_TOKEN
+    if not expected:
+        return False
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    return scheme.lower() == "bearer" and hmac.compare_digest(token.encode(), expected.encode())
+
+
+@login_not_required
+@csrf_exempt
+@require_POST
+def device_mark_taken(request: HttpRequest, pk: int) -> HttpResponse:
+    """Marks today's dose taken for a device with no login, such as a pill
+    bottle whose cap sensor fires when it's opened. Authenticated by the
+    shared MEDS_DEVICE_TOKEN instead of a session, so no CSRF either.
+
+    Unlike toggle_dose this only ever sets taken, so opening the bottle a
+    second time the same day changes nothing.
+    """
+    if not _device_token_ok(request):
+        return JsonResponse({"error": "unauthorized"}, status=401)
+
+    medication = get_object_or_404(Medication, pk=pk, is_active=True)
+    today = timezone.localdate()
+    log, created = DoseLog.objects.get_or_create(
+        medication=medication, date=today, defaults={"taken": True}
+    )
+    if not log.taken:
+        log.taken = True
+        log.save(update_fields=["taken"])
+    return JsonResponse(
+        {
+            "medication": medication.name,
+            "date": today.isoformat(),
+            "taken": True,
+            "created": created,
+        }
+    )

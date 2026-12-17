@@ -149,6 +149,11 @@ LANGUAGE_CODE = "en-us"
 # Drives every "today" boundary in the app - streak/heatmap day rollover and
 # notification reminder_time comparisons all use this, not UTC.
 TIME_ZONE = os.environ.get("DJANGO_TIME_ZONE", "America/Phoenix")
+
+# Shared secret for devices that log doses without a login (a pill bottle's
+# reed switch calling POST /api/meds/<id>/taken/ with "Authorization: Bearer
+# <token>"). Unset or empty turns that endpoint off.
+MEDS_DEVICE_TOKEN = os.environ.get("MEDS_DEVICE_TOKEN", "")
 USE_I18N = True
 USE_TZ = True
 
