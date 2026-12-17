@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -183,3 +183,58 @@ class CrossUserIsolationTests(TestCase):
         response = self.client.get(reverse("meds:dashboard"))
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("accounts:login"), response.url)
+
+
+@override_settings(MEDS_DEVICE_TOKEN="s3cret")
+class DeviceMarkTakenViewTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("alice", password="pw")
+        self.medication = Medication.objects.create(owner=self.user, name="Allopurinol")
+        self.url = reverse("meds:device_taken", args=[self.medication.pk])
+
+    def _post(self, token="s3cret", url=None):
+        return self.client.post(url or self.url, HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    def test_marks_today_taken_without_a_login(self):
+        response = self._post()
+        self.assertEqual(response.status_code, 200)
+        log = DoseLog.objects.get(medication=self.medication)
+        self.assertEqual(log.date, timezone.localdate())
+        self.assertTrue(log.taken)
+
+    def test_second_call_the_same_day_keeps_it_taken(self):
+        self._post()
+        response = self._post()
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["created"])
+        self.assertTrue(DoseLog.objects.get(medication=self.medication).taken)
+
+    def test_sets_taken_on_a_day_unticked_in_the_ui(self):
+        _log(self.medication, timezone.localdate(), taken=False)
+        self._post()
+        self.assertTrue(DoseLog.objects.get(medication=self.medication).taken)
+
+    def test_rejects_a_wrong_token(self):
+        response = self._post(token="nope")
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(DoseLog.objects.exists())
+
+    def test_rejects_a_missing_token(self):
+        response = self.client.post(self.url)
+        self.assertEqual(response.status_code, 401)
+
+    @override_settings(MEDS_DEVICE_TOKEN="")
+    def test_endpoint_is_off_when_no_token_is_configured(self):
+        response = self.client.post(self.url, HTTP_AUTHORIZATION="Bearer ")
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(DoseLog.objects.exists())
+
+    def test_get_is_not_allowed(self):
+        response = self.client.get(self.url, HTTP_AUTHORIZATION="Bearer s3cret")
+        self.assertEqual(response.status_code, 405)
+
+    def test_unknown_or_archived_medication_is_404(self):
+        self.assertEqual(self._post(url=reverse("meds:device_taken", args=[999])).status_code, 404)
+        self.medication.is_active = False
+        self.medication.save()
+        self.assertEqual(self._post().status_code, 404)
